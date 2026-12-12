@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberbound Deck</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#120a12;color:#f6e8d8;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+  #wrap{height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 700px at 50% -15%,#5c2438 0,#2a1226 52%,#120a12 100%)}
+  header{display:flex;align-items:center;gap:20px;padding:16px 30px 8px}
+  h1{font-size:36px;color:#ffb36b;letter-spacing:.03em;text-shadow:0 3px 22px #000}
+  h1 small{display:block;font-size:12px;letter-spacing:.36em;color:#e8a2b8;font-weight:normal;margin-top:3px}
+  .stat{background:rgba(24,10,22,.8);border:1px solid #6e3550;border-radius:12px;padding:8px 16px;text-align:center;min-width:102px}
+  .stat b{display:block;font-size:24px;font-family:ui-monospace,Menlo,monospace;color:#fff1dc}
+  .stat span{font-size:11px;letter-spacing:.22em;color:#e8a2b8;text-transform:uppercase}
+  #hpbar{flex:1;height:18px;background:#2a1226;border:1px solid #6e3550;border-radius:99px;overflow:hidden}
+  #hpfill{height:100%;background:linear-gradient(90deg,#c73e4e,#ff8a5c);transition:width .35s}
+  main{flex:1;display:flex;gap:20px;padding:8px 30px 24px;min-height:0}
+  #stage{flex:1;position:relative;border:1px solid #6e3550;border-radius:18px;overflow:hidden;background:radial-gradient(900px 520px at 50% 0%,#3c1a34,#180c1c 70%);box-shadow:0 24px 60px rgba(0,0,0,.55);padding:22px 28px}
+  aside{width:300px;display:flex;flex-direction:column;gap:16px}
+  .card{background:rgba(24,10,22,.85);border:1px solid #6e3550;border-radius:16px;padding:16px 18px}
+  .card h2{font-size:13px;letter-spacing:.28em;color:#e8a2b8;text-transform:uppercase;margin-bottom:10px}
+  .card p{font-size:15.5px;line-height:1.55;color:#eeddc6}
+  #log{font-size:14.5px;line-height:1.65;color:#dcc7ae;min-height:118px}
+  button{cursor:pointer;border:1px solid #d98a4e;background:linear-gradient(#8a4a1d,#5f2c10);color:#ffe9c8;font:600 16px Georgia,serif;border-radius:12px;padding:12px 18px}
+  button:hover{filter:brightness(1.18)}
+  button:disabled{opacity:.45;cursor:default;filter:none}
+  /* Map */
+  #mapView h2,#combatView h2,#rewardView h2{font-size:30px;color:#ffd9a0;margin-bottom:6px}
+  .sub{color:#dcc7ae;font-size:17px;margin-bottom:18px}
+  #rooms{display:flex;flex-direction:column;gap:14px;align-items:center;margin-top:8px}
+  .row{display:flex;gap:26px;justify-content:center}
+  .room{width:118px;height:92px;border-radius:16px;border:2px solid #6e3550;background:rgba(24,10,22,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;color:#cbb59c;position:relative}
+  .room .icon{font-size:34px}
+  .room.open{border-color:#ffb36b;color:#ffe9c8;cursor:pointer;box-shadow:0 0 24px rgba(255,150,80,.35)}
+  .room.open:hover{transform:translateY(-3px)}
+  .room.done{opacity:.42}
+  .room.boss{border-color:#c73e4e;width:150px}
+  /* Combat */
+  #arena{display:flex;justify-content:space-between;align-items:flex-end;height:300px;padding:6px 40px 0}
+  .fighter{text-align:center;width:300px}
+  .sprite{font-size:128px;line-height:1;filter:drop-shadow(0 18px 24px rgba(0,0,0,.6))}
+  .fighter .name{font-size:24px;color:#ffd9a0;margin-top:6px}
+  .fighter .hp{font-family:ui-monospace,monospace;font-size:18px;color:#ffb3a0}
+  .intent{display:inline-block;background:#4a1220;border:1px solid #c73e4e;color:#ffc9b8;border-radius:99px;padding:5px 16px;font-size:16px;margin-bottom:8px}
+  .block{display:inline-block;background:#173a4a;border:1px solid #4e8aa8;color:#bfe6f5;border-radius:99px;padding:4px 14px;font-size:15px;margin-left:8px}
+  #hand{display:flex;gap:16px;justify-content:center;align-items:flex-end;margin-top:16px;min-height:212px}
+  .pcard{width:168px;height:212px;border-radius:16px;border:2px solid #d98a4e;background:linear-gradient(165deg,#3c1a34,#1d0e20 70%);padding:14px;cursor:pointer;transition:transform .15s;box-shadow:0 16px 34px rgba(0,0,0,.5);position:relative;text-align:left;color:#f6e8d8;font-family:Georgia,serif}
+  .pcard:hover{transform:translateY(-14px) rotate(-1deg)}
+  .pcard:disabled{opacity:.45;cursor:default;transform:none}
+  .pcard .cost{position:absolute;top:-12px;left:-12px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd98a,#d98a2e);color:#3a1c08;font:700 21px ui-monospace,monospace;display:flex;align-items:center;justify-content:center;border:2px solid #ffe9b8}
+  .pcard .art{font-size:52px;text-align:center;margin:14px 0 8px}
+  .pcard h3{font-size:19px;color:#ffd9a0;text-align:center;margin-bottom:7px}
+  .pcard p{font-size:14.5px;line-height:1.45;color:#eeddc6;text-align:center}
+  .pcard .type{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:.26em;color:#e8a2b8;text-transform:uppercase}
+  .pcard.rare{border-color:#ffcf5c;box-shadow:0 0 28px rgba(255,190,80,.35)}
+  #combatBar{display:flex;align-items:center;gap:18px;margin-top:14px}
+  #energy{font-size:30px;color:#ffd98a;letter-spacing:4px;text-shadow:0 0 16px rgba(255,180,80,.7)}
+  .pile{font-size:15px;color:#dcc7ae}
+  .pile b{color:#ffd9a0;font-size:19px}
+  /* Reward */
+  #choices{display:flex;gap:22px;justify-content:center;margin-top:26px}
+  .hide{display:none!important}
+  #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(720px 440px at 50% 42%,rgba(60,26,52,.75),rgba(10,5,12,.92));text-align:center;padding:40px;z-index:5}
+  #overlay h2{font-size:56px;color:#ffb36b;margin-bottom:14px;text-shadow:0 4px 30px #000}
+  #overlay p{font-size:20px;line-height:1.6;color:#f0dfc8;max-width:680px;margin:0 auto 24px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>Emberbound Deck<small>A ROGUELIKE OF ASH &amp; CARDS</small></h1>
+    <div id="hpbar"><div id="hpfill" style="width:100%"></div></div>
+    <div class="stat"><b id="hp">72 / 72</b><span>Health</span></div>
+    <div class="stat"><b id="gold">99</b><span>Gold</span></div>
+    <div class="stat"><b id="floor">1</b><span>Floor</span></div>
+    <div class="stat"><b id="deckSize">10</b><span>Deck</span></div>
+  </header>
+  <main>
+    <section id="stage">
+      <div id="mapView">
+        <h2>The Ashen Stair</h2>
+        <p class="sub">Choose your next room. Every fight won lets you draft a new card into your deck — build something that can face the Ember Tyrant at the top.</p>
+        <div id="rooms"></div>
+      </div>
+      <div id="combatView" class="hide">
+        <div id="arena">
+          <div class="fighter"><div class="sprite">🧙‍♀️</div><div class="name">You, the Ember Witch</div>
+            <div class="hp"><span id="php">72</span> HP <span class="block" id="pblock">🛡 0</span></div></div>
+          <div class="fighter"><div class="intent" id="intent">⚔ intends to strike for 8</div>
+            <div class="sprite" id="esprite">👹</div><div class="name" id="ename">Cinder Imp</div>
+            <div class="hp"><span id="ehp">34</span> HP <span class="block" id="eblock">🛡 0</span></div></div>
+        </div>
+        <div id="hand"></div>
+        <div id="combatBar">
+          <span class="pile">Draw <b id="drawN">5</b></span>
+          <span id="energy">●●●</span>
+          <span class="pile" id="energyText">3 / 3 energy</span>
+          <span style="flex:1"></span>
+          <span class="pile">Discard <b id="discN">0</b></span>
+          <button id="endBtn">End turn</button>
+        </div>
+      </div>
+      <div id="rewardView" class="hide">
+        <h2>Victory — draft a card</h2>
+        <p class="sub" id="rewardSub">The ashes settle. Take one card for your deck, or skip and keep it lean.</p>
+        <div id="choices"></div>
+        <p style="text-align:center;margin-top:26px"><button id="skipBtn">Skip — keep the deck lean</button></p>
+      </div>
+      <div id="overlay"><div>
+        <h2 id="ovTitle">Shuffle the embers.</h2>
+        <p id="ovText">Climb the Ashen Stair one room at a time. Fight with a hand of cards, spend your energy wisely, read every enemy intent, and draft a deck strong enough to burn the Ember Tyrant.</p>
+        <button id="startBtn" style="font-size:19px;padding:14px 34px">Begin the climb</button>
+      </div></div>
+    </section>
+    <aside>
+      <div class="card"><h2>Chronicle</h2><div id="log">The stair is quiet. For now.</div></div>
+      <div class="card"><h2>How to play</h2><p>Pick a glowing room on the map. In combat, click cards to play them — each costs energy (●). Block absorbs the enemy's telegraphed intent. Win to draft 1 of 3 cards; rest rooms heal; the boss ends the run, one way or another.</p></div>
+      <button id="newBtn">Start a new run</button>
+    </aside>
+  </main>
+</div>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const SHOT = q.get('shot') || '';
+let seed = Number(q.get('seed') || 11) >>> 0;
+function rng(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+const $ = id => document.getElementById(id);
+const CARDS = {
+  strike:  {name:'Ember Strike', art:'🔥', cost:1, type:'Attack', text:'Deal 7 damage.', dmg:7},
+  guard:   {name:'Ashen Guard', art:'🛡️', cost:1, type:'Skill', text:'Gain 6 Block.', block:6},
+  spark:   {name:'Wild Spark', art:'✨', cost:0, type:'Attack', text:'Deal 3 damage. Draw 1 card.', dmg:3, draw:1},
+  heavy:   {name:'Falling Star', art:'☄️', cost:2, type:'Attack', text:'Deal 16 damage.', dmg:16},
+  wall:    {name:'Obsidian Wall', art:'🧱', cost:2, type:'Skill', text:'Gain 13 Block.', block:13},
+  drain:   {name:'Kindled Drain', art:'🩸', cost:1, type:'Attack', text:'Deal 5 damage. Heal 3 HP.', dmg:5, heal:3},
+  surge:   {name:'Second Wind', art:'🌬️', cost:1, type:'Skill', text:'Gain 2 energy. Draw 1 card.', energy:2, draw:1},
+  pyre:    {name:'Funeral Pyre', art:'⚱️', cost:2, type:'Attack', text:'Deal 11 damage. Gain 5 Block.', dmg:11, block:5, rare:true},
+  phoenix: {name:'Phoenix Heart', art:'🐦‍🔥', cost:2, type:'Power', text:'Heal 10 HP. Gain 8 Block.', heal:10, block:8, rare:true},
+  nova:    {name:'Ember Nova', art:'💥', cost:3, type:'Attack', text:'Deal 26 damage.', dmg:26, rare:true},
+};
+const FOES = [
+  {name:'Cinder Imp', sprite:'👹', hp:34, moves:[['strike',8],['strike',6],['guard',7]]},
+  {name:'Ash Revenant', sprite:'👻', hp:46, moves:[['strike',10],['drain',7],['guard',9]]},
+  {name:'Magma Golem', sprite:'🗿', hp:62, moves:[['strike',13],['guard',12],['strike',9]]},
+  {name:'Smoke Serpent', sprite:'🐍', hp:52, moves:[['strike',9],['strike',11],['drain',8]]},
+];
+const BOSS = {name:'The Ember Tyrant', sprite:'🐲', hp:118, moves:[['strike',16],['guard',14],['strike',12],['drain',10]]};
+let hp=72, maxHp=72, gold=99, floor=1, deck=[], drawPile=[], hand=[], discard=[];
+let enemy=null, energy=3, pBlock=0, roomRow=0, rows=[], logLines=[];
+function log(t){ logLines.unshift(t); logLines=logLines.slice(0,6); $('log').innerHTML=logLines.join('<br>'); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function hud(){
+  $('hp').textContent = hp+' / '+maxHp;
+  $('hpfill').style.width = Math.max(0,hp/maxHp*100)+'%';
+  $('gold').textContent = gold; $('floor').textContent = floor; $('deckSize').textContent = deck.length;
+}
+function show(view){
+  for (const v of ['mapView','combatView','rewardView']) $(v).classList.toggle('hide', v!==view);
+}
+function buildMap(){
+  rows = [
+    [{kind:'fight'},{kind:'fight'}],
+    [{kind:'fight'},{kind:'rest'},{kind:'fight'}],
+    [{kind:'elite'},{kind:'fight'}],
+    [{kind:'rest'},{kind:'fight'},{kind:'elite'}],
+    [{kind:'boss'}],
+  ];
+  roomRow = 0; renderMap();
+}
+function renderMap(){
+  const icons={fight:'⚔️',elite:'💀',rest:'🔥',boss:'🐲'};
+  const names={fight:'Fight',elite:'Elite fight',rest:'Rest site',boss:'The Ember Tyrant'};
+  $('rooms').innerHTML = rows.map((row,r)=>
+    `<div class="row">${row.map((room,i)=>
+      `<div class="room ${room.kind==='boss'?'boss':''} ${r===roomRow?'open':r<roomRow?'done':''}" data-r="${r}" data-i="${i}">
+         <span class="icon">${icons[room.kind]}</span><span>${names[room.kind]}</span></div>`).join('')}</div>`
+  ).reverse().join('');
+  document.querySelectorAll('.room.open').forEach(el=>el.onclick=()=>{
+    const room = rows[Number(el.dataset.r)][Number(el.dataset.i)];
+    enterRoom(room);
+  });
+  hud();
+}
+function enterRoom(room){
+  if (room.kind==='rest'){
+    const healed = Math.min(maxHp-hp, 22); hp += healed;
+    log(`🔥 You rest by a brazier and recover ${healed} HP.`);
+    roomRow++; floor++; show('mapView'); renderMap(); return;
+  }
+  const base = room.kind==='boss' ? BOSS : FOES[Math.floor(rng()*FOES.length)];
+  const scale = room.kind==='elite' ? 1.45 : 1;
+  enemy = {name:(room.kind==='elite'?'Elite ':'')+base.name, sprite:base.sprite,
+           hp:Math.round(base.hp*scale), maxHp:Math.round(base.hp*scale), block:0,
+           moves:base.moves, moveIdx:0, boss:room.kind==='boss'};
+  drawPile = shuffle([...deck]); hand=[]; discard=[]; pBlock=0;
+  log(`⚔️ ${enemy.name} blocks the stair (${enemy.hp} HP).`);
+  show('combatView'); startTurn(true);
+}
+function drawCards(n){
+  for (let i=0;i<n;i++){
+    if (!drawPile.length){ drawPile=shuffle(discard); discard=[]; }
+    if (drawPile.length) hand.push(drawPile.pop());
+  }
+}
+function intentText(){
+  const [kind,val] = enemy.moves[enemy.moveIdx % enemy.moves.length];
+  if (kind==='strike') return `⚔ intends to strike for ${val}`;
+  if (kind==='drain') return `🩸 intends to drain ${val} HP`;
+  return `🛡 intends to gain ${val} Block`;
+}
+function renderCombat(){
+  $('php').textContent=hp; $('pblock').textContent='🛡 '+pBlock;
+  $('ehp').textContent=enemy.hp; $('eblock').textContent='🛡 '+enemy.block;
+  $('ename').textContent=enemy.name; $('esprite').textContent=enemy.sprite;
+  $('intent').textContent=intentText();
+  $('energy').textContent='●'.repeat(energy)+'○'.repeat(Math.max(0,3-energy));
+  $('energyText').textContent=energy+' / 3 energy';
+  $('drawN').textContent=drawPile.length; $('discN').textContent=discard.length;
+  $('hand').innerHTML='';
+  hand.forEach((key,i)=>{
+    const c=CARDS[key], b=document.createElement('button');
+    b.className='pcard'+(c.rare?' rare':''); b.disabled = c.cost>energy;
+    b.innerHTML=`<span class="cost">${c.cost}</span><div class="art">${c.art}</div><h3>${c.name}</h3><p>${c.text}</p><div class="type">${c.type}</div>`;
+    b.onclick=()=>playCard(i);
+    $('hand').appendChild(b);
+  });
+  hud();
+}
+function damageEnemy(n){
+  const absorbed=Math.min(enemy.block,n); enemy.block-=absorbed;
+  enemy.hp-=n-absorbed;
+  log(`🔥 You deal ${n} damage${absorbed?` (${absorbed} blocked)`:''}. ${enemy.name}: ${Math.max(0,enemy.hp)} HP.`);
+}
+function playCard(i){
+  const key=hand[i], c=CARDS[key];
+  if (c.cost>energy) return;
+  energy-=c.cost; hand.splice(i,1); discard.push(key);
+  if (c.dmg) damageEnemy(c.dmg);
+  if (c.block){ pBlock+=c.block; log(`🛡️ You gain ${c.block} Block (now ${pBlock}).`); }
+  if (c.heal){ hp=Math.min(maxHp,hp+c.heal); log(`💚 You heal ${c.heal} HP.`); }
+  if (c.energy) energy+=c.energy;
+  if (c.draw) drawCards(c.draw);
+  if (enemy.hp<=0) return winCombat();
+  renderCombat();
+}
+function startTurn(first=false){
+  energy=3; if (!first) pBlock=0;
+  drawCards(5); renderCombat();
+}
+function endTurn(){
+  discard.push(...hand); hand=[];
+  const [kind,val]=enemy.moves[enemy.moveIdx % enemy.moves.length];
+  enemy.moveIdx++;
+  if (kind==='guard'){ enemy.block+=val; log(`🛡️ ${enemy.name} gains ${val} Block.`); }
+  else{
+    const absorbed=Math.min(pBlock,val); pBlock-=absorbed; hp-=val-absorbed;
+    if (kind==='drain'){ enemy.hp=Math.min(enemy.maxHp,enemy.hp+(val-absorbed)); }
+    log(`${kind==='drain'?'🩸':'⚔️'} ${enemy.name} hits for ${val}${absorbed?`, ${absorbed} blocked`:''}. You: ${Math.max(0,hp)} HP.`);
+  }
+  if (hp<=0) return gameOver(false);
+  startTurn();
+}
+function winCombat(){
+  const loot = enemy.boss?0:18+Math.floor(rng()*22);
+  gold+=loot;
+  log(`🏆 ${enemy.name} crumbles to ash. +${loot} gold.`);
+  if (enemy.boss) return gameOver(true);
+  const pool=Object.keys(CARDS).filter(k=>!['strike','guard'].includes(k));
+  const choices=shuffle([...pool]).slice(0,3);
+  $('choices').innerHTML='';
+  for (const key of choices){
+    const c=CARDS[key], b=document.createElement('button');
+    b.className='pcard'+(c.rare?' rare':'');
+    b.innerHTML=`<span class="cost">${c.cost}</span><div class="art">${c.art}</div><h3>${c.name}</h3><p>${c.text}</p><div class="type">${c.type}</div>`;
+    b.onclick=()=>{ deck.push(key); log(`🃏 Drafted ${c.name}. Deck: ${deck.length} cards.`); advance(); };
+    $('choices').appendChild(b);
+  }
+  show('rewardView'); hud();
+}
+function advance(){ roomRow++; floor++; show('mapView'); renderMap(); }
+$('skipBtn').onclick=()=>{ log('🃏 You skip the draft and keep the deck lean.'); advance(); };
+$('endBtn').onclick=endTurn;
+function gameOver(won){
+  $('ovTitle').textContent = won ? 'The Tyrant is ash.' : 'The embers go cold.';
+  $('ovText').textContent = won
+    ? `You climbed all ${floor} floors with ${hp} HP and ${gold} gold, behind a deck of ${deck.length} cards. The Ashen Stair is yours — run it again and draft a different legend.`
+    : `You fell on floor ${floor} with ${gold} gold and a deck of ${deck.length} cards. Every run teaches the stair something. Shuffle again.`;
+  $('startBtn').textContent='Start a new run';
+  $('overlay').classList.remove('hide');
+}
+function start(){
+  hp=maxHp=72; gold=99; floor=1;
+  deck=['strike','strike','strike','strike','guard','guard','guard','guard','spark','heavy'];
+  logLines=[]; log('🃏 A fresh deck of 10 cards. The stair awaits.');
+  $('overlay').classList.add('hide');
+  buildMap(); show('mapView'); hud();
+}
+$('startBtn').onclick=start;
+$('newBtn').onclick=()=>{ seed=(Math.random()*1e9)>>>0; start(); };
+addEventListener('keydown',e=>{
+  if (e.code==='Enter' && !$('overlay').classList.contains('hide')) start();
+  if (e.code==='Space' && !$('combatView').classList.contains('hide')){ e.preventDefault(); endTurn(); }
+  const n=Number(e.key);
+  if (n>=1 && n<=hand.length && !$('combatView').classList.contains('hide')) playCard(n-1);
+});
+// Deterministic screenshot poses: real renders of this same code.
+start();
+if (SHOT==='map'){ $('overlay').classList.add('hide'); }
+if (SHOT==='combat' || SHOT==='reward'){
+  $('overlay').classList.add('hide');
+  deck.push('pyre','drain','surge'); hp=58; gold=141; floor=3; roomRow=2;
+  enterRoom({kind:'elite'});
+  enemy.hp=31; enemy.block=7; pBlock=11; energy=2;
+  hand=['heavy','guard','spark','pyre','drain']; drawPile=deck.slice(0,4); discard=['strike','guard'];
+  log('🔥 You deal 7 damage. Elite Ash Revenant: 31 HP.');
+  renderCombat();
+  if (SHOT==='reward'){ enemy.hp=0; winCombat(); }
+}
+hud();
+</script>
+</body>
+</html>
